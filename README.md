@@ -2,71 +2,97 @@
 
 ## Project overview
 
-- Student name — [enter your name]
-- University roll number — [enter your roll number]
-- Problem 2 — CloudWise
-- Summary — Compare cloud pricing, simulate 24-hour elasticity, and share workload scenarios.
+| | |
+| --- | --- |
+| Student | [Enter your full name] |
+| Roll number | 2500320101118 |
+| Hackathon problem | 2 · CloudWise |
+| Summary | Compare cloud costs, simulate traffic-driven scaling, and share workload scenarios. |
+
+Enter a day of traffic by hand or start with the College ERP or Food delivery template. CloudWise recommends a service and deployment model, calculates a month of costs, and shows which hours run short of capacity. Save two scenarios to compare them by their links.
 
 ## System parameters
 
-All page 1 parameters live in `config.js`. The sizing formula is `max(1, ceil(RPS / (capacity × 0.70)))`. Scale-up takes one hour and PaaS adds at most one instance per hour. Monthly estimates use 30 days and 720 hours.
+The ABES Cloud rate card and scaling settings are in [config.js](config.js). Costs are simulated in INR for a 30-day month (720 hours).
 
-| Option | Rate | Capacity |
+| Option | Price | Capacity |
 | --- | --- | --- |
-| Small IaaS VM, 2 vCPU / 4 GB | ₹4/h | 100 req/s |
-| Medium IaaS VM, 4 vCPU / 8 GB | ₹8/h | 200 req/s |
-| Large IaaS VM, 8 vCPU / 16 GB | ₹16/h | 400 req/s |
-| Reserved IaaS | 40% discount, billed for all 720 hours | Same as on demand |
-| PaaS app instance | ₹6/h | 150 req/s |
+| Small VM (2 vCPU, 4 GB) | ₹4/hour | 100 req/s |
+| Medium VM (4 vCPU, 8 GB) | ₹8/hour | 200 req/s |
+| Large VM (8 vCPU, 16 GB) | ₹16/hour | 400 req/s |
+| Reserved VM | 40% off, billed for 720 hours | Same as on-demand |
+| PaaS instance | ₹6/hour | 150 req/s |
 | SaaS subscription | ₹150/user/month | Unlimited |
-| On-premise server | ₹240,000 over 36 months plus ₹3,000/month per server | 400 req/s |
-| Storage | ₹2/GB-month | |
+| On-premise server | ₹2,40,000 over 36 months plus ₹3,000/month | 400 req/s |
+| Storage | ₹2/GB/month | |
 | Outbound transfer | ₹5/GB | |
 
-The cost table prices ideal hourly provisioning. The simulator exposes the separate cost and service impact of delayed provisioning. An SLA breach means actual demand exceeds raw serving capacity. Fixed waste uses target instance-hour demand as its baseline. The day starts at the midnight demand, and lowering capacity takes effect immediately. The same daily shape repeats for the monthly estimate. All comparisons apply the fictional storage and transfer rates consistently. The cash break-even chart uses the hardware purchase up front and the cheapest modeled cloud alternative as the comparison. Price estimates cover every model so users can review costs together with each option’s feasibility.
+CloudWise sizes each hour at 70% target utilization, with a minimum of one instance. For example, 140 req/s needs two Small VMs because each contributes 70 req/s at the target. The simulator applies a one-hour scale-up delay and lets PaaS add one instance per hour. It flags an SLA breach when incoming traffic exceeds the raw capacity of the instances actually running.
+
+The monthly table prices the planned capacity. The simulator measures the cost and availability of delayed scaling against fixed peak provisioning. The mixed plan compares reserved capacity plus on-demand peaks, and the break-even chart counts the on-premise purchase upfront.
 
 ## Technical architecture
 
-![CloudWise architecture](docs/architecture.png)
+```mermaid
+flowchart LR
+    User["Browser"] --> App["Render Free · CloudWise frontend and Express API"]
+    Repo["GitHub · source repository"] --> App
+    App --> DB["MongoDB Atlas · cloudwise.scenarios"]
+```
 
-| Layer | Provider | Service model |
+| Layer | Service | Cloud model |
 | --- | --- | --- |
-| Frontend | Netlify | PaaS static hosting manages publishing and delivery of HTML, CSS, and JavaScript. |
-| Backend | Render | PaaS runs the Node.js API and manages the application runtime. |
-| Database | MongoDB Atlas | Managed database PaaS stores scenario inputs in one collection and operates the database infrastructure. |
-| Object storage | None required | Scenarios are small JSON documents stored in MongoDB. |
-| Source control | GitHub | SaaS hosts the public repository and commit history. |
+| Frontend | Static HTML, CSS, and JavaScript served by the same Render web service as the API. | PaaS hosting manages delivery. |
+| Backend | Express API on Render | PaaS runs the Node.js service and manages the runtime. |
+| Database | MongoDB Atlas, one scenarios collection | Managed database PaaS handles database operations. |
+| Source control | Public GitHub repository | SaaS hosts the code and commit history. |
 
-The browser requests pages from Netlify. Netlify rewrites API requests to Render. The backend runs pure calculations for estimates and uses the MongoDB driver only to save and retrieve scenarios. The same application can serve the frontend from Render for local testing and for a Render-only deployment if the organizer approves it.
+The estimate API calculates results from the request. Only saved scenario inputs go into MongoDB, so share links work after an app restart. The app needs no object storage.
 
 ## Proof of zero cost
 
-Use Netlify Free, Render Free, MongoDB Atlas M0, and a free public GitHub repository. An unlisted video can be hosted on YouTube or Drive under the event rules.
+The app uses Render Free for the frontend and API, MongoDB Atlas M0 for saved scenarios, and a free public GitHub repository.
 
-Submission confirmation — [After verifying your account choices, confirm here that no card was entered and no paid plan was started.]
+[Confirm before submission that no payment card was entered and no paid plan was started.]
 
 ## Scaling to 800 users
 
-Netlify serves static assets independently of the API. The first bottleneck is expected to be the free Render instance during a cold start or a burst of requests. Most estimates do bounded computation on 24 values and do zero database I/O. A simultaneous burst of scenario saves or views could instead queue on the MongoDB connection pool or hit Atlas free-tier limits. These are capacity estimates to validate with a load test. Stateless estimates could run in serverless functions or behind several instances. Shared MongoDB persistence lets all instances serve saved links. An expanded deployment would cap per-instance pools to protect the database and monitor response latency, errors, and database saturation.
+At 800 concurrent users, the Render Free service would likely bottleneck first if many requests arrived during a cold start. Each estimate only processes 24 hourly values. Scenario reads and saves also use the Atlas connection pool, so a burst of database traffic could introduce a separate queue.
+
+The API can scale across instances because it keeps no session state on the server. A CDN could serve static assets while multiple API instances or serverless functions handle estimates. All instances would share Atlas. I would measure API latency and Atlas connection usage before setting a larger pool or increasing instance count.
 
 ## Setup and API
 
-1. Use Node.js 22 LTS and run `npm ci`.
-2. Copy `.env.example` to `.env`. Set `MONGODB_URI` to a local or Atlas connection string, `ROLL_NO` to your roll number, and optionally `MONGODB_DB` (defaults to `cloudwise`) and `PORT` (defaults to `3000`). A local run without MongoDB supports estimates and the rules page.
-3. Run `npm test` and `npm start`. Open http://localhost:3000.
-4. Push the project from your own GitHub account within the event window. Create the Render Free web service from `render.yaml`. Set `MONGODB_URI` and `ROLL_NO` in its environment. Allow the Render outbound addresses in Atlas and grant the database user access to the CloudWise database.
-5. Connect the same repo to Netlify. Set `RENDER_API_URL` to the HTTPS Render service origin and deploy. `npm run build` copies the static site and generates its API and navigation rewrites. Render supplies `RENDER_GIT_COMMIT` automatically for the health response.
-6. Verify the frontend and backend URLs, check that the reported commit is in the public repo, and save a scenario. Open its link after a service restart and compare it with a second saved scenario.
+Use Node.js 20.16 or newer.
 
-| Method | Path | Behavior |
+```powershell
+npm ci
+Copy-Item .env.example .env
+npm test
+npm start
+```
+
+Open http://localhost:3000. Set environment variables in your local `.env` or hosting dashboard.
+
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Atlas or local MongoDB connection string. Required to save scenarios. |
+| `MONGODB_DB` | Database name. Defaults to `cloudwise`. |
+| `ROLL_NO` | University roll number returned by the health endpoint. |
+| `PORT` | Local server port. Defaults to `3000`. |
+| `RENDER_API_URL` | Used only by the optional standalone frontend build. Leave blank when running the Node server. |
+
+Render supplies `RENDER_GIT_COMMIT`. Its build command is `npm ci` and its start command is `npm start`. The Node server serves the pages from `public/`. The frontend and API share the same origin.
+
+| Method | Route | What it does |
 | --- | --- | --- |
-| GET | `/health` | Returns `roll_no`, `problem`, and `commit`. |
-| GET | `/api/rules` | Returns decision rules and the rate-card configuration. |
-| POST | `/api/estimate` | Validates a workload and returns recommendation, monthly line items, simulation rows and bonus results. |
-| POST | `/api/scenarios` | Accepts a workload plus optional `name`. Saves it and returns `id`, `name`, and `url` with status 201. |
-| GET | `/api/scenarios/:id` | Returns a saved scenario and its current estimate. Returns 404 for an unknown ID. |
+| GET | `/health` | Returns the roll number, problem number, and deployed commit. |
+| GET | `/api/rules` | Returns the recommendation rules and rate card. |
+| POST | `/api/estimate` | Returns recommendations, costs, hourly simulation, mixed plan, and break-even results. |
+| POST | `/api/scenarios` | Saves a workload and returns a share link. |
+| GET | `/api/scenarios/:id` | Loads a saved workload with its estimate. |
 
-Example JSON payload for estimating or saving a scenario.
+Both POST routes accept this workload format. The `name` field is optional when saving.
 
 ```json
 {
@@ -80,15 +106,16 @@ Example JSON payload for estimating or saving a scenario.
 }
 ```
 
-Malformed inputs return 400 and unavailable storage returns 503. Saved scenarios are intentionally viewable by anyone with the link. Evaluators can use the app without a test login.
+Evaluators can use the app without a login. Anyone with a scenario URL can view that scenario.
 
 ## Important links
 
-- Live demo — [Netlify URL]
-- Backend health — [Render URL]/health
-- Public repository — [GitHub URL]
-- Demo video — [unlisted YouTube or shared Drive URL]
+- [Live app on Render](https://cloudwise-api-9vqv.onrender.com/)
+- [Backend health](https://cloudwise-api-9vqv.onrender.com/health)
+- [Public GitHub repository](https://github.com/rajjaiswal3858/assesment)
+- [Saved College ERP example](https://cloudwise-api-9vqv.onrender.com/scenario/6b2fa72958baa30e5c866892)
+- Demo video — [Add the unlisted YouTube or shared Drive URL]
 
 ## Declaration
 
-AI disclosure — OpenAI Codex assisted with implementing CloudWise, preparing tests, and drafting documentation. The student should complete the individual-work and event-window declaration based on their own contribution and verification.
+I used OpenAI Codex to assist with implementation, tests, documentation, and deployment. [Complete the individual-work and event-window declaration before submitting.]
