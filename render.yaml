@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cloudwise-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: ROLL_NO
+        sync: false

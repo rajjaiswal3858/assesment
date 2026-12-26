@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudWise | Cloud workload advisor</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header><nav aria-label="Main navigation"><a class="brand" href="/">Cloud<span>Wise</span></a><div><a href="/compare">Compare scenarios</a><a href="/how-we-decide">How we decide</a></div></nav></header>
+<main>
+<section id="builder">
+<div class="intro"><h1>Cloud workload advisor</h1><p>Model a day of traffic and compare a month of costs using the fictional ABES Cloud rate card.</p></div>
+<form id="workload" class="card">
+<h2>Workload</h2>
+<div class="fields">
+<label>Users<input name="users" type="number" min="1" max="100000000" required value="120"></label>
+<label>Storage (GB)<input name="storage" type="number" min="0" max="100000000" step="any" required value="40"></label>
+<label>Monthly data out (GB)<input name="transfer" type="number" min="0" max="100000000" step="any" required value="80"></label>
+<label>Traffic template<select id="template"><option value="erp">College ERP</option><option value="food">Food delivery</option><option value="custom">Custom</option></select></label>
+</div>
+<fieldset><legend>Hourly traffic (requests per second)</legend><div class="hours" id="traffic"></div></fieldset>
+<div class="checks"><label><input name="osControl" type="checkbox"> Needs OS-level control</label><label><input name="campusData" type="checkbox"> Data must stay on campus</label></div>
+<button>Estimate workload</button>
+</form>
+</section>
+<section id="compare" hidden>
+<div class="intro"><h1>Compare saved scenarios</h1><p>Enter two share links or scenario IDs.</p></div>
+<form id="compare-form" class="card">
+<div class="fields"><label>Scenario A<input name="left" required></label><label>Scenario B<input name="right" required></label></div>
+<button>Compare scenarios</button>
+</form>
+</section>
+<section id="method" hidden>
+<div class="intro"><h1>How we decide</h1><p>Rules and assumptions behind the estimate.</p></div>
+<div class="card"><h2>Service and deployment models</h2><ol id="rules"></ol>
+<h2>Cost and scaling assumptions</h2>
+<ul>
+<li>The same traffic repeats for 30 days. Storage and data out use the rate card across all alternatives. On-premise capacity is fixed at the target-utilisation peak and hardware is amortized over 36 months.</li>
+<li>Cost rows use planned instance counts. The simulator shows actual counts with a delay, starting the day at the midnight requirement. Scale-down is immediate and PaaS adds at most one instance per hour.</li>
+<li>An SLA breach means traffic exceeds actual serving capacity. The 70% target sizes capacity with headroom. Fixed provisioning waste measures unused instance-hours against hourly target demand.</li>
+<li>Mixed IaaS minimizes monthly compute cost across VM sizes and reservation counts. Break-even uses cash paid up front and compares on-premise with the cheapest modeled cloud alternative. Prices are illustrative and feasibility follows the workload constraints.</li>
+</ul></div>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="results"></div>
+</main>
+<footer>CloudWise · ABES Cloud Hackathon 2026</footer>
+</body>
+</html>
